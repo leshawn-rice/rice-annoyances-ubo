@@ -1,5 +1,5 @@
 [Adblock Plus 2.0]
-! Checksum: abc123
+! Checksum: asREokLHjXkBKVF+Fxe3cw
 ! Version: 202601010000
 ! Title: Fanboy's Annoyance List
 ! Last modified: 2026-01-01 00:00 UTC
@@ -37,6 +37,7 @@
 ! ziprecruiter.com widget
 ##.zr-widget
 ! fanboy_annoyance_specific_block.txt
+!#include fanboy_social_specific_uBO.txt
 ||example.org/nag.js
 ! ---------- Scroll To Top Buttons ----------
 ||dailypioneer.com/images/top.png
@@ -63,6 +64,7 @@ example.com##.top-buttons
 example.net#@#.back-to-top
 ! jp-m.banggood.com (remove top empty space on mobile)
 !#include fanboy_annoyance_specific_uBO.txt
+!#include easylist_cookie_specific_uBO.txt
 
 ! fanboy_annoyance_international.txt
 ! ---------- Italian Site Specific Hiding Rules ----------
@@ -70,6 +72,7 @@ focusjunior.it###FJToTop
 avvenire.it##.moveToTop
 automobile.it##.ArrowGoTop
 italia.it##.cookie-banner
+!#include fanboy_newsletter_specific_uBO.txt
 !#if env_mobile
 mobile.example##.app-banner
 !#endif

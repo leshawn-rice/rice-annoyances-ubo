@@ -1,0 +1,3 @@
+! fanboy_social_specific_uBO.txt
+metro.co.uk###share-buttons-top
+metro.co.uk##.footer-follow

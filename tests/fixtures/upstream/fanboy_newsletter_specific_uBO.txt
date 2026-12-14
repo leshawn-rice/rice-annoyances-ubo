@@ -1,0 +1,3 @@
+! fanboy_newsletter_specific_uBO.txt
+theconversation.com##.MuiDialog-root
+nationalgeographic.com##+js(aeld, scroll)

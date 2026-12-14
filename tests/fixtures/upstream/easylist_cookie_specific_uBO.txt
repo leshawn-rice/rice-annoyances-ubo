@@ -1,0 +1,6 @@
+!
+! :style fixes
+bbc.com##.fc-consent-root:style(display: flex !important)
+!
+##.js-consent.consent
+example.com##+js(set-cookie, cookie_consent, accepted)

@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-"""Build annoyances-list.txt from Fanboy's Annoyance list, minus scroll-to-top rules.
+"""Build the list files from Fanboy's Annoyance list, minus scroll-to-top rules.
 
-Usage: build_list.py <upstream.txt> <output.txt>
+Usage:
+  build_list.py <upstream_dir> <output_dir>
+  build_list.py --upstream-files   (print the upstream file names, one per line)
+  build_list.py --output-files     (print the output file names, one per line)
+
+<upstream_dir> must hold the upstream main list and every sub-list it pulls in
+with !#include. Each is written to <output_dir> under our own name, and the
+main list's !#include lines are rewritten to match.
 
 Removal happens in two passes:
   1. Whole "Scroll to top" sections (header comment up to the next non-blank
@@ -9,8 +16,51 @@ Removal happens in two passes:
   2. Any remaining rule or comment that looks like a back-to-top button
      (e.g. ##.back-to-top, ###gotop, /scroll-top.png).
 """
+import base64
+import hashlib
 import re
 import sys
+from pathlib import Path
+
+UPSTREAM_MAIN = "fanboy-annoyance.txt"
+OUTPUT_MAIN = "annoyances-list.txt"
+
+# Upstream sub-list -> our file. uBO only follows !#include to files in the
+# same folder as the list, so these sit next to annoyances-list.txt.
+SUBLISTS = {
+    "fanboy_annoyance_specific_uBO.txt": "annoyances-specific-ubo.txt",
+    "fanboy_social_specific_uBO.txt": "social-specific-ubo.txt",
+    "easylist_cookie_specific_uBO.txt": "cookie-specific-ubo.txt",
+    "fanboy_newsletter_specific_uBO.txt": "newsletter-specific-ubo.txt",
+}
+
+INCLUDE = re.compile(r"^!#include +(\S+)")
+
+# Adblock Plus list checksum: the same algorithm as Fanboy/EasyList (and ABP's
+# addChecksum.py), so the value can be checked the same way.
+CHECKSUM_LINE = re.compile(r"^\s*!\s*checksum[\s\-:]+([\w\+\/=]+).*(?:\n|$)", re.I | re.M)
+
+
+def checksum(text: str) -> str:
+    """Checksum of a list's text, ignoring any checksum line already in it."""
+    data = text.replace("\r", "")
+    data = re.sub(r"\n+", "\n", data)
+    data = CHECKSUM_LINE.sub("", data)
+    digest = hashlib.md5(data.encode("utf-8")).digest()
+    return base64.b64encode(digest).decode("ascii").rstrip("=")
+
+
+def stated_checksum(text: str) -> str | None:
+    m = CHECKSUM_LINE.search(text)
+    return m.group(1) if m else None
+
+
+def add_checksum(lines: list[str]) -> list[str]:
+    """Replace any checksum line with a fresh one, after the [Adblock ...] line if there is one."""
+    lines = [l for l in lines if not CHECKSUM_LINE.match(l)]
+    at = 1 if lines and lines[0].startswith("[Adblock") else 0
+    lines.insert(at, "! Checksum: " + checksum("\n".join(lines) + "\n"))
+    return lines
 
 SECTION_HEADER = re.compile(r"^!+\s*-+\s*scroll\s*to\s*top", re.I)
 
@@ -47,8 +97,9 @@ def is_scroll_top_rule(line: str) -> bool:
     t = target(line)
     return bool(SCROLL_TOP.search(t)) and not NOT_SCROLL_TOP.search(t)
 
-# Header lines from upstream that are replaced or dropped.
-DROP_HEADER = re.compile(r"^! (Checksum:|Title:|Homepage:|Please report|Email:|Forums:)")
+# Header lines from upstream that are replaced: Title and Homepage by ours,
+# Checksum by one calculated for our file when it is written.
+DROP_HEADER = re.compile(r"^! (Checksum:|Title:|Homepage:)")
 
 HEADER = [
     "! Title: Rice Annoyance List",
@@ -67,15 +118,31 @@ def target(line: str) -> str:
     return line[m.end():] if m else line
 
 
-def build(lines: list[str]) -> tuple[list[str], int, int]:
+def includes(lines: list[str]) -> list[str]:
+    """File names pulled in by !#include, in order."""
+    return [m.group(1) for l in lines if (m := INCLUDE.match(l))]
+
+
+def rename_line(line: str) -> str:
+    """Point an upstream !#include, or a sub-list's "! <filename>" title, at our file."""
+    m = INCLUDE.match(line)
+    if m and m.group(1) in SUBLISTS:
+        return f"!#include {SUBLISTS[m.group(1)]}"
+    if line.startswith("! ") and line[2:] in SUBLISTS:
+        return f"! {SUBLISTS[line[2:]]}"
+    return line
+
+
+def build(lines: list[str], main_list: bool = True) -> tuple[list[str], int, int]:
+    """Filter one list. main_list=False is for sub-lists, which have no header."""
     out: list[str] = []
     in_section = False
     sections = 0
     removed = 0
-    header_done = False
+    header_done = not main_list
     header_written = based_on_written = False
 
-    for line in lines:
+    for line in map(rename_line, lines):
         # Rewrite the leading header block (everything before the first section marker).
         if not header_done:
             if line.startswith("!-----"):
@@ -128,24 +195,96 @@ def build(lines: list[str]) -> tuple[list[str], int, int]:
     return collapsed, sections, removed
 
 
-def main() -> int:
-    src, dst = sys.argv[1], sys.argv[2]
-    with open(src, encoding="utf-8") as f:
-        lines = f.read().splitlines()
+def read_lines(path: Path) -> list[str]:
+    return path.read_text(encoding="utf-8").splitlines()
 
+
+def write_lines(path: Path, lines: list[str]) -> None:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def looks_like_html(lines: list[str]) -> bool:
+    first = next((l for l in lines if l.strip()), "")
+    return first.lstrip().startswith("<")
+
+
+def build_all(upstream_dir: Path) -> tuple[dict[str, list[str]], list[str]]:
+    """Build every output file. Returns ({output name: lines}, errors).
+
+    Nothing should be written if errors is non-empty.
+    """
+    errors: list[str] = []
+    outputs: dict[str, list[str]] = {}
+
+    main_path = upstream_dir / UPSTREAM_MAIN
+    if not main_path.is_file():
+        return {}, [f"missing upstream file {UPSTREAM_MAIN}"]
+    lines = read_lines(main_path)
     if not lines or not lines[0].startswith("[Adblock"):
-        print("Upstream file does not look like an Adblock list", file=sys.stderr)
-        return 1
+        return {}, ["Upstream file does not look like an Adblock list"]
+
+    # Check the download against the checksum Fanboy publishes in the list.
+    text = main_path.read_text(encoding="utf-8")
+    stated = stated_checksum(text)
+    if stated is None:
+        errors.append(f"upstream {UPSTREAM_MAIN} has no checksum")
+    elif stated != checksum(text):
+        errors.append(f"upstream {UPSTREAM_MAIN} checksum mismatch: says {stated}, is {checksum(text)}")
+
+    found = includes(lines)
+    unknown = [n for n in found if n not in SUBLISTS]
+    missing = [n for n in SUBLISTS if n not in found]
+    if unknown:
+        # A new sub-list upstream: needs a name in SUBLISTS before it can be served.
+        errors.append(f"upstream includes unknown sub-lists: {', '.join(unknown)}")
+    if missing:
+        errors.append(f"upstream no longer includes: {', '.join(missing)}")
 
     out, sections, removed = build(lines)
     if sections == 0:
         # Upstream format changed; fail rather than publish an unfiltered list.
-        print("No 'Scroll to top' sections found in upstream list", file=sys.stderr)
+        errors.append("No 'Scroll to top' sections found in upstream list")
+    outputs[OUTPUT_MAIN] = out
+    print(f"{OUTPUT_MAIN}: removed {sections} sections, {removed} lines total")
+
+    for name, ours in SUBLISTS.items():
+        path = upstream_dir / name
+        if not path.is_file():
+            errors.append(f"missing upstream file {name}")
+            continue
+        sub = read_lines(path)
+        if not any(l.strip() for l in sub) or looks_like_html(sub):
+            errors.append(f"upstream file {name} is empty or not a filter list")
+            continue
+        out, _, removed = build(sub, main_list=False)
+        outputs[ours] = out
+        print(f"{ours}: removed {removed} lines")
+
+    return outputs, errors
+
+
+def main() -> int:
+    if sys.argv[1:] == ["--upstream-files"]:
+        print("\n".join([UPSTREAM_MAIN, *SUBLISTS]))
+        return 0
+    if sys.argv[1:] == ["--output-files"]:
+        print("\n".join([OUTPUT_MAIN, *SUBLISTS.values()]))
+        return 0
+    if len(sys.argv) != 3:
+        print(__doc__, file=sys.stderr)
+        return 2
+
+    upstream_dir, output_dir = Path(sys.argv[1]), Path(sys.argv[2])
+    outputs, errors = build_all(upstream_dir)
+    if errors:
+        for e in errors:
+            print(e, file=sys.stderr)
         return 1
 
-    with open(dst, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(out) + "\n")
-    print(f"Removed {sections} sections, {removed} lines total")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for name, lines in outputs.items():
+        write_lines(output_dir / name, add_checksum(lines))
     return 0
 
 

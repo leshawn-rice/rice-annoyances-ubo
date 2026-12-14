@@ -1,4 +1,5 @@
 [Adblock Plus 2.0]
+! Checksum: 4qUoYpTJsN4a4M2YbPSxYw
 ! Version: 202612140600
 ! Title: Rice Annoyance List
 ! Homepage: https://github.com/leshawn-rice/rice-annoyances-ubo
@@ -7,6 +8,10 @@
 ! License: http://creativecommons.org/licenses/by/3.0/
 !
 ! Based on Fanboy's Annoyance list @ https://easylist.to/
+!
+! Please report any unblocked content or problems by email or in our forums
+! Email: easylist@protonmail.com
+! Forums: https://forums.lanik.us/
 !
 !--------------------------General blocking rules-----------------------------!
 ! fanboy_annoyance_general_block.txt
@@ -2409,7 +2414,7 @@ thehill.com##.desktop-floating-player
 ! Used with generichide
 cwtv.com###user_optin_banner
 ! Include ubO specific
-!#include fanboy_annoyance_specific_uBO.txt
+!#include annoyances-specific-ubo.txt
 ! fanboy_annoyance_international.txt
 !
 ! ---------- Non-english Annoyances ----------
@@ -2955,7 +2960,7 @@ realme.com#@#.btn-back-to-top
 skadden.com#@#.js-back-to-top
 midori-japan.co.jp#@#.js-scroll-top:not(html):not(body)
 skadden.com#@#a[href="#back-to-top"]
-! fanboy_annoyance_specific_uBO.txt
+! annoyances-specific-ubo.txt
 ! audioholics
 audioholics.com##.modal
 audioholics.com##.modal-backdrop
@@ -15892,8 +15897,8 @@ tomshardware.com##.socialite-widget-ul
 megaup.net##.socialsider
 jewishpress.com##.twitter-follow-button
 ! Include ubO specific
-!#include fanboy_social_specific_uBO.txt
-! fanboy_social_specific_uBO.txt
+!#include social-specific-ubo.txt
+! social-specific-ubo.txt
 ! Counter generichide
 metro.co.uk###share-buttons-bottom
 metro.co.uk###share-buttons-top
@@ -38663,7 +38668,7 @@ tiktok.com##tiktok-cookie-banner
 ! Multi-national sites
 globalblue.com##.gbnew-cookie-bar
 ! Include ubO specific
-!#include easylist_cookie_specific_uBO.txt
+!#include cookie-specific-ubo.txt
 !
 ! :style fixes
 bbc.com##body:has(div[class*="Styled"][class*="Container"] [data-testid="bbc-logo-wrapper"]) > .fc-consent-root:style(display: flex !important)
@@ -51399,7 +51404,7 @@ soccity.net##.newsletter-block
 itechpost.com##.nw_cont
 news.artnet.com##.theme-newsletter-signup
 ! uBO-specific fixes
-!#include fanboy_newsletter_specific_uBO.txt
+!#include newsletter-specific-ubo.txt
 ! fanboy_newsletter_international_hide.txt
 ! German
 onlinehaendler-news.de###article-subscribe
@@ -51949,7 +51954,7 @@ minfin.com.ua##.mail-subscribe-user
 ||wheelioapp.azureedge.net^
 ||widget.smsinfo.io^
 ||yourmarketingemail.com^$third-party
-! fanboy_newsletter_specific_uBO.txt
+! newsletter-specific-ubo.txt
 ! uBO Sepecific fixes
 theconversation.com##.MuiDialog-root
 socialitelife.com##.mfp-ready

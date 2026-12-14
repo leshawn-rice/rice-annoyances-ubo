@@ -1,4 +1,5 @@
 import io
+import shutil
 import sys
 import tempfile
 import unittest
@@ -9,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import build_list as b  # noqa: E402
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "upstream_sample.txt"
+FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "upstream"
+FIXTURE = FIXTURE_DIR / b.UPSTREAM_MAIN
 
 
 def load_fixture() -> list[str]:
@@ -140,13 +142,14 @@ class BuildTest(unittest.TestCase):
         self.assertIn("! Version: 202601010000", header)
         self.assertIn("! Last modified: 2026-01-01 00:00 UTC", header)
         self.assertIn("! License: http://creativecommons.org/licenses/by/3.0/", header)
+        self.assertIn("! Expires: 9 days (update frequency)", header)
+        self.assertIn("! Please report any unblocked content or problems by email or in our forums", header)
+        self.assertIn("! Email: easylist@protonmail.com", header)
+        self.assertIn("! Forums: https://forums.lanik.us/", header)
         for dropped in [
-            "! Checksum: abc123",
+            f"! Checksum: {b.stated_checksum(FIXTURE.read_text())}",
             "! Title: Fanboy's Annoyance List",
             "! Homepage: https://easylist.to/",
-            "! Please report any unblocked content or problems by email or in our forums",
-            "! Email: easylist@protonmail.com",
-            "! Forums: https://forums.lanik.us/",
         ]:
             with self.subTest(dropped=dropped):
                 self.assertNotIn(dropped, header)
@@ -217,7 +220,10 @@ class BuildTest(unittest.TestCase):
             "@@||example.net/js/backtotop.js$script",
             "example.net#@#.back-to-top",
             "! jp-m.banggood.com (remove top empty space on mobile)",
-            "!#include fanboy_annoyance_specific_uBO.txt",
+            "!#include annoyances-specific-ubo.txt",
+            "!#include social-specific-ubo.txt",
+            "!#include cookie-specific-ubo.txt",
+            "!#include newsletter-specific-ubo.txt",
             "!#if env_mobile",
             "mobile.example##.app-banner",
             "!#endif",
@@ -237,7 +243,8 @@ class BuildTest(unittest.TestCase):
             self.assertFalse(b.is_bare_comment(a) and b.is_bare_comment(c), (a, c))
 
     def test_counts_removed_lines(self):
-        removed = [l for l in self.upstream if l not in self.out and l.strip() not in ("!", "!!")]
+        renamed = [b.rename_line(l) for l in self.upstream]
+        removed = [l for l in renamed if l not in self.out and l.strip() not in ("!", "!!")]
         header_lines = [l for l in removed if b.DROP_HEADER.match(l)]
         self.assertEqual(self.removed, len(removed) - len(header_lines))
 
@@ -252,47 +259,214 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(sections, 0)
 
 
+class ChecksumTest(unittest.TestCase):
+    def test_known_value(self):
+        # Same algorithm as Adblock Plus's addChecksum.py: MD5 of the text with
+        # \r removed, blank lines collapsed and the checksum line dropped,
+        # base64 without padding.
+        import base64, hashlib
+        text = "[Adblock Plus 2.0]\n! Checksum: whatever\n! Title: X\n\n\n##.ad\r\n"
+        expected = base64.b64encode(hashlib.md5(b"[Adblock Plus 2.0]\n! Title: X\n##.ad\n").digest()).decode().rstrip("=")
+        self.assertEqual(b.checksum(text), expected)
+
+    def test_matches_upstream_fixture(self):
+        text = FIXTURE.read_text()
+        self.assertEqual(b.stated_checksum(text), b.checksum(text))
+
+    def test_ignores_line_endings_and_blank_lines(self):
+        self.assertEqual(b.checksum("a\nb\n"), b.checksum("a\r\n\r\n\nb\n"))
+
+    def test_changes_with_content(self):
+        self.assertNotEqual(b.checksum("##.a\n"), b.checksum("##.b\n"))
+
+    def test_stated_checksum(self):
+        self.assertEqual(b.stated_checksum("[Adblock]\n! Checksum: ab+/c=\n"), "ab+/c=")
+        self.assertEqual(b.stated_checksum("!checksum - xyz\n"), "xyz")
+        self.assertIsNone(b.stated_checksum("[Adblock]\n! Title: X\n"))
+
+    def test_add_checksum_position_and_replacement(self):
+        main = b.add_checksum(["[Adblock Plus 2.0]", "! Checksum: old", "! Title: X", "##.a"])
+        self.assertEqual(main[0], "[Adblock Plus 2.0]")
+        self.assertRegex(main[1], r"^! Checksum: [\w+/]+$")
+        self.assertNotIn("! Checksum: old", main)
+        sub = b.add_checksum(["! x.txt", "##.a"])
+        self.assertTrue(sub[0].startswith("! Checksum: "))
+        text = "\n".join(main) + "\n"
+        self.assertEqual(b.stated_checksum(text), b.checksum(text))
+
+
+class RenameTest(unittest.TestCase):
+    def test_renames_known_includes(self):
+        for upstream, ours in b.SUBLISTS.items():
+            with self.subTest(upstream=upstream):
+                self.assertEqual(b.rename_line(f"!#include {upstream}"), f"!#include {ours}")
+                self.assertEqual(b.rename_line(f"! {upstream}"), f"! {ours}")
+
+    def test_no_output_name_mentions_upstream_projects(self):
+        for name in [b.OUTPUT_MAIN, *b.SUBLISTS.values()]:
+            with self.subTest(name=name):
+                self.assertNotRegex(name.lower(), "fanboy|easylist")
+
+    def test_leaves_other_lines_alone(self):
+        for line in [
+            "!#include something_else.txt",
+            "! fanboy_annoyance_general_block.txt",
+            "! see fanboy_annoyance_specific_uBO.txt for details",
+            "example.com##.fanboy_social_specific_uBO",
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(b.rename_line(line), line)
+
+    def test_includes(self):
+        lines = ["!#include a.txt", "##.x", "!#include  b.txt  ", "! #include c.txt"]
+        self.assertEqual(b.includes(lines), ["a.txt", "b.txt"])
+
+
+class SublistBuildTest(unittest.TestCase):
+    def setUp(self):
+        self.upstream = (FIXTURE_DIR / "fanboy_annoyance_specific_uBO.txt").read_text().splitlines()
+        self.out, self.sections, self.removed = b.build(self.upstream, main_list=False)
+
+    def test_renames_title_comment(self):
+        self.assertEqual(self.out[0], "! annoyances-specific-ubo.txt")
+
+    def test_adds_no_header(self):
+        for line in b.HEADER + [b.BASED_ON, "[Adblock Plus 2.0]"]:
+            self.assertNotIn(line, self.out)
+
+    def test_removes_scroll_top_rules(self):
+        self.assertNotIn("example.org##.back-to-top", self.out)
+        self.assertEqual((self.sections, self.removed), (0, 1))
+
+    def test_keeps_other_rules(self):
+        self.assertIn("audioholics.com##.modal", self.out)
+        self.assertIn("linuxbabe.com##html:style(overflow: auto !important)", self.out)
+
+    def test_removes_scroll_top_sections(self):
+        lines = ["! x.txt", "! ---------- Scroll To Top Buttons ----------", "##.go-to-bottom", "! next", "##.keep"]
+        out, sections, removed = b.build(lines, main_list=False)
+        self.assertEqual(out, ["! x.txt", "! next", "##.keep"])
+        self.assertEqual((sections, removed), (1, 2))
+
+
 class MainTest(unittest.TestCase):
-    def run_main(self, content: str) -> tuple[int, str, str, Path]:
+    def setUp(self):
         tmp = Path(tempfile.mkdtemp())
-        src, dst = tmp / "in.txt", tmp / "out.txt"
-        src.write_text(content, encoding="utf-8")
+        self.addCleanup(shutil.rmtree, tmp)
+        self.src, self.dst = tmp / "upstream", tmp / "out"
+        shutil.copytree(FIXTURE_DIR, self.src)
+
+    def run_main(self, *args: str) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         argv = sys.argv
-        sys.argv = ["build_list.py", str(src), str(dst)]
+        sys.argv = ["build_list.py", *(args or (str(self.src), str(self.dst)))]
         try:
             with redirect_stdout(out), redirect_stderr(err):
                 code = b.main()
         finally:
             sys.argv = argv
-        return code, out.getvalue(), err.getvalue(), dst
+        return code, out.getvalue(), err.getvalue()
 
-    def test_writes_output(self):
-        code, out, _, dst = self.run_main(FIXTURE.read_text(encoding="utf-8"))
+    def write_main(self, text: str):
+        """Replace the upstream main list, with a valid checksum."""
+        lines = b.add_checksum(text.splitlines())
+        (self.src / b.UPSTREAM_MAIN).write_text("\n".join(lines) + "\n")
+
+    def assertFailsWith(self, message: str):
+        code, _, err = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn(message, err)
+        self.assertFalse(self.dst.exists(), "nothing should be written on failure")
+
+    def test_writes_every_file(self):
+        code, out, _ = self.run_main()
         self.assertEqual(code, 0)
-        self.assertIn("Removed 4 sections", out)
-        text = dst.read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("[Adblock Plus 2.0]\n"))
-        self.assertTrue(text.endswith("\n"))
-        self.assertNotIn("\r", text)
+        self.assertIn("annoyances-list.txt: removed 4 sections", out)
+        self.assertEqual(sorted(p.name for p in self.dst.iterdir()), sorted([b.OUTPUT_MAIN, *b.SUBLISTS.values()]))
+        for path in self.dst.iterdir():
+            with self.subTest(file=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertTrue(text.endswith("\n"))
+                self.assertNotIn("\r", text)
+                self.assertNotRegex(text, r"(?m)^!#include .*(fanboy|easylist)")
+        self.assertTrue((self.dst / b.OUTPUT_MAIN).read_text().startswith("[Adblock Plus 2.0]\n"))
+
+    def test_main_list_includes_every_built_sublist(self):
+        self.run_main()
+        found = b.includes((self.dst / b.OUTPUT_MAIN).read_text().splitlines())
+        self.assertEqual(sorted(found), sorted(b.SUBLISTS.values()))
+        for name in found:
+            self.assertTrue((self.dst / name).is_file(), name)
 
     def test_rejects_non_adblock_file(self):
-        code, _, err, dst = self.run_main("<html>Service unavailable</html>\n")
-        self.assertEqual(code, 1)
-        self.assertIn("does not look like an Adblock list", err)
-        self.assertFalse(dst.exists())
+        (self.src / b.UPSTREAM_MAIN).write_text("<html>Service unavailable</html>\n")
+        self.assertFailsWith("does not look like an Adblock list")
 
     def test_rejects_empty_file(self):
-        code, _, _, dst = self.run_main("")
-        self.assertEqual(code, 1)
-        self.assertFalse(dst.exists())
+        (self.src / b.UPSTREAM_MAIN).write_text("")
+        self.assertFailsWith("does not look like an Adblock list")
+
+    def test_rejects_missing_main_list(self):
+        (self.src / b.UPSTREAM_MAIN).unlink()
+        self.assertFailsWith(f"missing upstream file {b.UPSTREAM_MAIN}")
 
     def test_fails_when_upstream_has_no_scroll_sections(self):
-        text = "\n".join(l for l in load_fixture() if not b.SECTION_HEADER.match(l))
-        code, _, err, dst = self.run_main(text)
-        self.assertEqual(code, 1)
-        self.assertIn("No 'Scroll to top' sections", err)
-        self.assertFalse(dst.exists())
+        lines = [l for l in load_fixture() if not b.SECTION_HEADER.match(l)]
+        self.write_main("\n".join(lines))
+        self.assertFailsWith("No 'Scroll to top' sections")
+
+    def test_rejects_missing_sublist(self):
+        (self.src / "fanboy_social_specific_uBO.txt").unlink()
+        self.assertFailsWith("missing upstream file fanboy_social_specific_uBO.txt")
+
+    def test_rejects_html_sublist(self):
+        (self.src / "easylist_cookie_specific_uBO.txt").write_text("\n<!DOCTYPE html>\n<html></html>\n")
+        self.assertFailsWith("easylist_cookie_specific_uBO.txt is empty or not a filter list")
+
+    def test_rejects_empty_sublist(self):
+        (self.src / "easylist_cookie_specific_uBO.txt").write_text("\n")
+        self.assertFailsWith("easylist_cookie_specific_uBO.txt is empty or not a filter list")
+
+    def test_rejects_unknown_include(self):
+        self.write_main(FIXTURE.read_text() + "!#include fanboy_new_thing_uBO.txt\n")
+        self.assertFailsWith("upstream includes unknown sub-lists: fanboy_new_thing_uBO.txt")
+
+    def test_rejects_dropped_include(self):
+        self.write_main(FIXTURE.read_text().replace("!#include fanboy_social_specific_uBO.txt\n", ""))
+        self.assertFailsWith("upstream no longer includes: fanboy_social_specific_uBO.txt")
+
+    def test_rejects_upstream_checksum_mismatch(self):
+        # One rule changed after Fanboy published the list (or in transit).
+        path = self.src / b.UPSTREAM_MAIN
+        path.write_text(path.read_text().replace("/snowstorm.js", "/snowstorm2.js"))
+        self.assertFailsWith(f"upstream {b.UPSTREAM_MAIN} checksum mismatch")
+
+    def test_rejects_upstream_without_checksum(self):
+        path = self.src / b.UPSTREAM_MAIN
+        path.write_text("\n".join(l for l in path.read_text().splitlines() if not b.CHECKSUM_LINE.match(l)) + "\n")
+        self.assertFailsWith(f"upstream {b.UPSTREAM_MAIN} has no checksum")
+
+    def test_every_output_has_a_valid_checksum(self):
+        self.run_main()
+        for path in self.dst.iterdir():
+            with self.subTest(file=path.name):
+                text = path.read_text(encoding="utf-8")
+                lines = text.splitlines()
+                at = 1 if path.name == b.OUTPUT_MAIN else 0
+                self.assertTrue(lines[at].startswith("! Checksum: "), lines[:2])
+                self.assertEqual(b.stated_checksum(text), b.checksum(text))
+                self.assertEqual(sum(bool(b.CHECKSUM_LINE.match(l)) for l in lines), 1)
+
+    def test_lists_file_names(self):
+        code, out, _ = self.run_main("--upstream-files")
+        self.assertEqual((code, out.split()), (0, [b.UPSTREAM_MAIN, *b.SUBLISTS]))
+        code, out, _ = self.run_main("--output-files")
+        self.assertEqual((code, out.split()), (0, [b.OUTPUT_MAIN, *b.SUBLISTS.values()]))
+
+    def test_usage_error(self):
+        code, _, err = self.run_main("only-one-arg")
+        self.assertEqual(code, 2)
+        self.assertIn("Usage:", err)
 
 
 if __name__ == "__main__":

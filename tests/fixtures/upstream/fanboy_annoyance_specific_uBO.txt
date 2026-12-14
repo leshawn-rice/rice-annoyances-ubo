@@ -1,0 +1,6 @@
+! fanboy_annoyance_specific_uBO.txt
+! audioholics
+audioholics.com##.modal
+linuxbabe.com##html:style(overflow: auto !important)
+! scroll button
+example.org##.back-to-top

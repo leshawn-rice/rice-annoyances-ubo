@@ -34,27 +34,36 @@ jobs:
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Download upstream list
+      - name: Download upstream lists
+        shell: bash # -e and pipefail: any failed download fails the step
         run: |
           mkdir -p "$RUNNER_TEMP/upstream"
-          curl --fail --silent --show-error --location \
-            --proto '=https' --proto-redir '=https' --tlsv1.2 \
-            --max-filesize 20000000 --retry 3 --retry-delay 10 \
-            https://secure.fanboy.co.nz/fanboy-annoyance.txt \
-            -o "$RUNNER_TEMP/upstream/fanboy-annoyance.txt"
+          # The main list and every sub-list it !#includes. The names are fixed
+          # in build_list.py, not read from the download.
+          python3 -I scripts/build_list.py --upstream-files | while read -r name; do
+            curl --fail --silent --show-error --location \
+              --proto '=https' --proto-redir '=https' --tlsv1.2 \
+              --max-filesize 20000000 --retry 3 --retry-delay 10 \
+              "https://secure.fanboy.co.nz/${name}" \
+              -o "$RUNNER_TEMP/upstream/${name}"
+          done
 
-      - name: Build filtered list
-        run: python3 -I scripts/build_list.py "$RUNNER_TEMP/upstream/fanboy-annoyance.txt" "$RUNNER_TEMP/annoyances-list.txt"
+      - name: Build filtered lists
+        run: python3 -I scripts/build_list.py "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/built"
 
-      - name: Verify filtered list
-        run: python3 -I scripts/verify_list.py "$RUNNER_TEMP/upstream/fanboy-annoyance.txt" "$RUNNER_TEMP/annoyances-list.txt"
+      - name: Verify filtered lists
+        run: python3 -I scripts/verify_list.py "$RUNNER_TEMP/upstream" "$RUNNER_TEMP/built"
 
       - name: Commit if changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp "$RUNNER_TEMP/annoyances-list.txt" annoyances-list.txt
-          if git diff --quiet -- annoyances-list.txt; then
+          mapfile -t files < <(python3 -I scripts/build_list.py --output-files)
+          for name in "${files[@]}"; do
+            cp "$RUNNER_TEMP/built/${name}" "${name}"
+          done
+          git add -- "${files[@]}"
+          if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
@@ -62,8 +71,7 @@ jobs:
           version=$(grep -m1 '^! Version:' annoyances-list.txt | cut -d' ' -f3 | tr -cd '0-9')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add annoyances-list.txt
-          git commit -m "Update list from upstream (version ${version})"
+          git commit -m "Update lists from upstream (version ${version})"
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
             push origin HEAD:refs/heads/main
