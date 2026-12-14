@@ -1,35 +1,42 @@
 # Rice Annoyance List
 
-A copy of [Fanboy's Annoyance List](https://easylist.to/) for
-[uBlock Origin](https://github.com/gorhill/uBlock), with every rule that hides
-**scroll-to-top buttons** removed. Everything else (cookie notices, pop-ups,
-newsletter prompts, social widgets, chat boxes, ...) is kept as upstream has it.
+[Fanboy's Annoyance List](https://easylist.to/) minus the rules that hide
+scroll-to-top buttons. It's rebuilt from Fanboy's list every day.
 
-It is rebuilt from upstream every day, so it stays as current as the original.
+## Ad blocker support
 
-## Subscribe
+`annoyances-list.txt` is Fanboy's list with some rules removed, so it should
+work in the same blockers: Adblock Plus, AdBlock, uBlock Origin and AdGuard
+(the ones EasyList tests with).
 
-Use this list **in place of** Fanboy's Annoyance List. Your other lists can
-stay as they are.
+The other four files in `lists/` only matter for uBlock Origin. They're
+Fanboy's uBO extras, mostly `##+js(...)` scriptlets and `:style()` rules that
+Adblock Plus can't use. The main list pulls them in with `!#include`, same as
+Fanboy's list.
 
-1. In uBlock Origin, open the dashboard and go to **Filter lists**.
-2. Turn off or remove Fanboy's Annoyance List.
-3. Expand **Import** at the bottom, paste this URL and click
-   **Apply changes**:
+- uBlock Origin loads them.
+- AdGuard follows `!#include` too and supports uBO scriptlets. I haven't
+  tested how well it handles these files.
+- Adblock Plus and AdBlock ignore `!#include` lines and just use the main list.
 
-   ```
-   https://raw.githubusercontent.com/leshawn-rice/rice-annoyances-ubo/main/lists/annoyances-list.txt
-   ```
+## Subscribing
 
-The main list pulls in its four uBO-specific sub-lists by itself, the same way
-Fanboy's list does, so subscribing to `annoyances-list.txt` is enough.
+This replaces Fanboy's Annoyance List, so remove or disable that one first.
+Then add this URL as a custom filter list:
 
-If you also have uBO's built-in **EasyList – Other Annoyances** turned on, it
-adds the scroll-to-top rules back. It's off by default.
+```
+https://raw.githubusercontent.com/leshawn-rice/rice-annoyances-ubo/main/lists/annoyances-list.txt
+```
+
+In uBlock Origin: Dashboard → Filter lists → Import.
+
+If your blocker has a built-in list with Fanboy's rules turned on, the
+scroll-to-top rules will come back. In uBlock Origin that list is "EasyList –
+Other Annoyances" (off by default).
 
 ## Files
 
-| File | Built from (upstream) |
+| File | Built from |
 | --- | --- |
 | [`annoyances-list.txt`](lists/annoyances-list.txt) | `fanboy-annoyance.txt` |
 | [`annoyances-specific-ubo.txt`](lists/annoyances-specific-ubo.txt) | `fanboy_annoyance_specific_uBO.txt` |
@@ -37,48 +44,41 @@ adds the scroll-to-top rules back. It's off by default.
 | [`cookie-specific-ubo.txt`](lists/cookie-specific-ubo.txt) | `easylist_cookie_specific_uBO.txt` |
 | [`newsletter-specific-ubo.txt`](lists/newsletter-specific-ubo.txt) | `fanboy_newsletter_specific_uBO.txt` |
 
-uBlock Origin only follows `!#include` to files in the same folder as the list,
-so all five files live together in [`lists/`](lists/), and the main list's
-`!#include` lines point at them.
+They all sit in one folder because uBlock Origin won't follow `!#include` to a
+file anywhere else.
 
-## How it's built
+## Updates
 
-[`update-list.yml`](.github/workflows/update-list.yml) runs every day at
-07:17 UTC (and on demand from the Actions tab):
+[`update-list.yml`](.github/workflows/update-list.yml) runs at 07:17 UTC every
+day, or by hand from the Actions tab. It runs the tests, downloads the five
+files from `https://secure.fanboy.co.nz/`, builds and checks the lists, and
+commits them as `github-actions[bot]` if they changed.
 
-1. Runs the unit tests.
-2. Downloads the five upstream files from `https://secure.fanboy.co.nz/`
-   (HTTPS only).
-3. [`scripts/build_list.py`](scripts/build_list.py) checks the main list
-   against the checksum Fanboy publishes in it, then:
-   - removes the "Scroll to top" sections,
-   - removes any other rule that hides a back-to-top button
-     (`##.back-to-top`, `###gotop`, `/scroll-top.png`, ...), keeping exception
-     rules and rules about share bars, pop-ups, cookie notices and the like,
-   - renames the sub-lists and rewrites the `!#include` lines,
-   - sets our title, homepage and contact line, adds a license line to each
-     sub-list, and writes a fresh checksum into each file.
-4. [`scripts/verify_list.py`](scripts/verify_list.py) stops the run if any
-   file:
-   - has a line that isn't in upstream, or upstream lines out of order,
-   - lost an `!#include` / `!#if` directive,
-   - had more than 5% of its rules removed,
-   - still has a scroll-to-top rule,
-   - has a missing or wrong checksum,
+[`scripts/build_list.py`](scripts/build_list.py) checks the download against
+Fanboy's checksum, then removes the "Scroll to top" sections and any other rule
+for a back-to-top button, like `##.back-to-top`, `###gotop` or
+`/scroll-top.png`. It leaves exception rules alone, and skips share buttons,
+pop-ups and cookie notices whose names look similar. It also renames the
+sub-lists and fixes the `!#include` lines to match, and sets our own title,
+homepage, contact line, license line and checksum.
 
-   or if the main list includes a file that wasn't built.
-5. If anything changed, commits the files as `github-actions[bot]`.
+[`scripts/verify_list.py`](scripts/verify_list.py) fails the run if a file:
 
-The build also fails, and publishes nothing, if the download looks like an
-error page, if upstream's checksum doesn't match, or if upstream adds, removes
-or renames a sub-list.
+- has a line that isn't in Fanboy's version, or has lines out of order
+- is missing an `!#include` or `!#if` line
+- lost more than 5% of its rules
+- still has a scroll-to-top rule
+- has a missing or wrong checksum
+
+The build also stops if the download is an error page, Fanboy's checksum is
+wrong, or a sub-list was added, removed or renamed upstream. Nothing gets
+committed when anything fails.
 
 ### Checksums
 
-Each file has a `! Checksum:` line, calculated the same way as Fanboy's and
-Adblock Plus's: the MD5 of the file with `\r` removed, blank lines collapsed
-and the checksum line itself left out, base64 encoded without padding. To
-check a file you downloaded:
+The `! Checksum:` line is calculated the same way as Fanboy's: MD5 of the file
+with `\r` removed, blank lines collapsed and the checksum line left out, in
+base64 without the trailing `=`. To check a file:
 
 ```bash
 python3 -c "import sys; sys.path.insert(0, 'scripts'); import build_list as b; t = open(sys.argv[1], encoding='utf-8').read(); print('OK' if b.stated_checksum(t) == b.checksum(t) else 'MISMATCH')" lists/annoyances-list.txt
@@ -86,38 +86,32 @@ python3 -c "import sys; sys.path.insert(0, 'scripts'); import build_list as b; t
 
 ## Security
 
-The workflows are set up so that a compromised dependency or a stolen token
-does as little as possible:
+- Actions are pinned to commit SHAs. Dependabot updates them, but waits a week
+  after each release.
+- Workflows have no permissions by default. Only the update job can push, and
+  the token is only used in its last step.
+- [zizmor](https://docs.zizmor.sh/) checks the workflows on every push and PR.
 
-- Actions are pinned to full commit SHAs, and Dependabot proposes updates
-  only once a release is a week old.
-- Workflows get no permissions by default. Only the update job can write, and
-  only its final push step ever sees the token.
-- [zizmor](https://docs.zizmor.sh/) audits the workflows on every push and pull
-  request.
-
-Even a malicious version of this list would be limited by uBlock Origin: lists
-added by URL are untrusted, so they can't run their own scripts, rewrite
-responses or redirect to other sites. They could still break sites or switch
-off rules from your other lists, so keep an eye on the commit history if you
-subscribe.
+uBlock Origin doesn't trust lists added by URL, so even a tampered version of
+this list couldn't run scripts, rewrite pages or redirect you. It could still
+break sites or turn off rules from your other lists. I haven't checked what
+other blockers allow.
 
 ## Development
 
-Requires Python 3.10 or newer, with no other dependencies.
-
-Run the tests:
+Python 3.10+, no other dependencies.
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Build and verify locally (the first command prints the upstream file names to
-download into `upstream/`):
+To build locally, download the files this prints into `upstream/`:
 
 ```bash
 python3 scripts/build_list.py --upstream-files
 ```
+
+then:
 
 ```bash
 python3 scripts/build_list.py upstream/ built/ && python3 scripts/verify_list.py upstream/ built/
@@ -125,15 +119,11 @@ python3 scripts/build_list.py upstream/ built/ && python3 scripts/verify_list.py
 
 ## License
 
-This repository follows the [REUSE](https://reuse.software/) specification:
-[`REUSE.toml`](REUSE.toml) says which license covers which files, and the
-license texts are in [`LICENSES/`](LICENSES/).
+Licensing follows the [REUSE](https://reuse.software/) spec. See
+[`REUSE.toml`](REUSE.toml) and [`LICENSES/`](LICENSES/).
 
-- **Filter lists** ([`lists/`](lists/)) and the sample lists in
-  [`tests/fixtures/`](tests/fixtures/): adapted from Fanboy's Annoyance List and
-  its sub-lists by EasyList, licensed under
-  [CC BY 3.0](LICENSES/CC-BY-3.0.txt), and released under the same license.
-  See [`NOTICE`](NOTICE) for the attribution and the changes made. This project
-  is not affiliated with EasyList or Fanboy.
-- **Everything else** (scripts, tests, workflows, documentation):
-  [MIT License](LICENSES/MIT.txt).
+- [`lists/`](lists/) and [`tests/fixtures/`](tests/fixtures/): adapted from
+  Fanboy's Annoyance List by EasyList, under
+  [CC BY 3.0](LICENSES/CC-BY-3.0.txt). Attribution and changes are in
+  [`NOTICE`](NOTICE). Not affiliated with EasyList or Fanboy.
+- Everything else: [MIT](LICENSES/MIT.txt).
