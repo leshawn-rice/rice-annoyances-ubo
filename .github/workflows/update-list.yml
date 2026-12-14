@@ -5,7 +5,6 @@ on:
     - cron: "17 7 * * *" # daily, 07:17 UTC
   workflow_dispatch:
 
-# Nothing by default; the job below asks only for what it needs.
 permissions: {}
 
 concurrency:
@@ -14,15 +13,12 @@ concurrency:
 
 jobs:
   update:
-    # A manual run started from another branch must not push anywhere.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # push the updated list
+      contents: write
     steps:
-      # Don't leave the token in .git/config: the tests and scripts below run
-      # with no access to it. Only the final push step gets the token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -58,8 +54,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The published lists all live in lists/: uBO only follows !#include
-          # to files in the same folder as the main list.
           files=()
           while read -r name; do
             cp "$RUNNER_TEMP/built/${name}" "lists/${name}"
