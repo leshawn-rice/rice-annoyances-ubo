@@ -5,8 +5,8 @@ on:
     - cron: "17 7 * * *" # daily, 07:17 UTC
   workflow_dispatch:
 
-permissions:
-  contents: write
+# Nothing by default; the job below asks only for what it needs.
+permissions: {}
 
 concurrency:
   group: update-list
@@ -14,11 +14,20 @@ concurrency:
 
 jobs:
   update:
+    # A manual run started from another branch must not push anywhere.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the updated list
     steps:
-      - uses: actions/checkout@v4
+      # Don't leave the token in .git/config: the tests and scripts below run
+      # with no access to it. Only the final push step gets the token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -28,7 +37,9 @@ jobs:
       - name: Download upstream list
         run: |
           mkdir -p "$RUNNER_TEMP/upstream"
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 10 \
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            --max-filesize 20000000 --retry 3 --retry-delay 10 \
             https://secure.fanboy.co.nz/fanboy-annoyance.txt \
             -o "$RUNNER_TEMP/upstream/fanboy-annoyance.txt"
 
@@ -39,15 +50,20 @@ jobs:
         run: python3 -I scripts/verify_list.py "$RUNNER_TEMP/upstream/fanboy-annoyance.txt" "$RUNNER_TEMP/annoyances-list.txt"
 
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cp "$RUNNER_TEMP/annoyances-list.txt" annoyances-list.txt
           if git diff --quiet -- annoyances-list.txt; then
             echo "No changes."
             exit 0
           fi
-          version=$(grep -m1 '^! Version:' annoyances-list.txt | cut -d' ' -f3)
+          # Upstream text ends up in the commit message: keep only digits.
+          version=$(grep -m1 '^! Version:' annoyances-list.txt | cut -d' ' -f3 | tr -cd '0-9')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add annoyances-list.txt
           git commit -m "Update list from upstream (version ${version})"
-          git push
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
+            push origin HEAD:refs/heads/main

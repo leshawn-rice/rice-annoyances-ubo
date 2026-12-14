@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Keeps the commit-pinned actions in .github/workflows up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week before proposing a new release, so a compromised release
+    # is likely to be caught and pulled before it reaches this repo.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
