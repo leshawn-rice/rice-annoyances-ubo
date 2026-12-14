@@ -58,17 +58,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mapfile -t files < <(python3 -I scripts/build_list.py --output-files)
-          for name in "${files[@]}"; do
-            cp "$RUNNER_TEMP/built/${name}" "${name}"
-          done
+          # The published lists all live in lists/: uBO only follows !#include
+          # to files in the same folder as the main list.
+          files=()
+          while read -r name; do
+            cp "$RUNNER_TEMP/built/${name}" "lists/${name}"
+            files+=("lists/${name}")
+          done < <(python3 -I scripts/build_list.py --output-files)
           git add -- "${files[@]}"
           if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
           # Upstream text ends up in the commit message: keep only digits.
-          version=$(grep -m1 '^! Version:' annoyances-list.txt | cut -d' ' -f3 | tr -cd '0-9')
+          version=$(grep -m1 '^! Version:' lists/annoyances-list.txt | cut -d' ' -f3 | tr -cd '0-9')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update lists from upstream (version ${version})"

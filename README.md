@@ -18,7 +18,7 @@ stay as they are.
    **Apply changes**:
 
    ```
-   https://raw.githubusercontent.com/leshawn-rice/rice-annoyances-ubo/main/annoyances-list.txt
+   https://raw.githubusercontent.com/leshawn-rice/rice-annoyances-ubo/main/lists/annoyances-list.txt
    ```
 
 The main list pulls in its four uBO-specific sub-lists by itself, the same way
@@ -31,14 +31,14 @@ adds the scroll-to-top rules back. It's off by default.
 
 | File | Built from (upstream) |
 | --- | --- |
-| [`annoyances-list.txt`](annoyances-list.txt) | `fanboy-annoyance.txt` |
-| [`annoyances-specific-ubo.txt`](annoyances-specific-ubo.txt) | `fanboy_annoyance_specific_uBO.txt` |
-| [`social-specific-ubo.txt`](social-specific-ubo.txt) | `fanboy_social_specific_uBO.txt` |
-| [`cookie-specific-ubo.txt`](cookie-specific-ubo.txt) | `easylist_cookie_specific_uBO.txt` |
-| [`newsletter-specific-ubo.txt`](newsletter-specific-ubo.txt) | `fanboy_newsletter_specific_uBO.txt` |
+| [`annoyances-list.txt`](lists/annoyances-list.txt) | `fanboy-annoyance.txt` |
+| [`annoyances-specific-ubo.txt`](lists/annoyances-specific-ubo.txt) | `fanboy_annoyance_specific_uBO.txt` |
+| [`social-specific-ubo.txt`](lists/social-specific-ubo.txt) | `fanboy_social_specific_uBO.txt` |
+| [`cookie-specific-ubo.txt`](lists/cookie-specific-ubo.txt) | `easylist_cookie_specific_uBO.txt` |
+| [`newsletter-specific-ubo.txt`](lists/newsletter-specific-ubo.txt) | `fanboy_newsletter_specific_uBO.txt` |
 
 uBlock Origin only follows `!#include` to files in the same folder as the list,
-so the sub-lists live next to `annoyances-list.txt`, and the main list's
+so all five files live together in [`lists/`](lists/), and the main list's
 `!#include` lines point at them.
 
 ## How it's built
@@ -81,7 +81,7 @@ and the checksum line itself left out, base64 encoded without padding. To
 check a file you downloaded:
 
 ```bash
-python3 -c "import sys; sys.path.insert(0, 'scripts'); import build_list as b; t = open(sys.argv[1], encoding='utf-8').read(); print('OK' if b.stated_checksum(t) == b.checksum(t) else 'MISMATCH')" annoyances-list.txt
+python3 -c "import sys; sys.path.insert(0, 'scripts'); import build_list as b; t = open(sys.argv[1], encoding='utf-8').read(); print('OK' if b.stated_checksum(t) == b.checksum(t) else 'MISMATCH')" lists/annoyances-list.txt
 ```
 
 ## Security
@@ -125,10 +125,15 @@ python3 scripts/build_list.py upstream/ built/ && python3 scripts/verify_list.py
 
 ## License
 
-- **Filter lists** (the `.txt` files in the repository root): adapted from
-  Fanboy's Annoyance List and its sub-lists by EasyList, licensed under
-  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), and released under
-  the same license. See [LICENSE](LICENSE) for the attribution and the changes
-  made. This project is not affiliated with EasyList or Fanboy.
-- **Code and documentation** (scripts, tests, workflows, this README):
-  [MIT License](LICENSE-CODE).
+This repository follows the [REUSE](https://reuse.software/) specification:
+[`REUSE.toml`](REUSE.toml) says which license covers which files, and the
+license texts are in [`LICENSES/`](LICENSES/).
+
+- **Filter lists** ([`lists/`](lists/)) and the sample lists in
+  [`tests/fixtures/`](tests/fixtures/): adapted from Fanboy's Annoyance List and
+  its sub-lists by EasyList, licensed under
+  [CC BY 3.0](LICENSES/CC-BY-3.0.txt), and released under the same license.
+  See [`NOTICE`](NOTICE) for the attribution and the changes made. This project
+  is not affiliated with EasyList or Fanboy.
+- **Everything else** (scripts, tests, workflows, documentation):
+  [MIT License](LICENSES/MIT.txt).

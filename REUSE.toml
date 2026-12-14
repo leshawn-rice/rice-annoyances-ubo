@@ -1,0 +1,21 @@
+version = 1
+SPDX-PackageName = "rice-annoyances-ubo"
+SPDX-PackageDownloadLocation = "https://github.com/leshawn-rice/rice-annoyances-ubo"
+
+# Where more than one annotation matches a file, the last one applies.
+
+# Code, tests, workflows and documentation.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 Leshawn Rice"
+SPDX-License-Identifier = "MIT"
+
+# The filter lists and the sample lists used by the tests are adapted from
+# Fanboy's Annoyance List. See NOTICE for the attribution and changes made.
+[[annotations]]
+path = ["lists/**", "tests/fixtures/**"]
+SPDX-FileCopyrightText = [
+    "The EasyList authors <https://easylist.to/>",
+    "2026 Leshawn Rice",
+]
+SPDX-License-Identifier = "CC-BY-3.0"
