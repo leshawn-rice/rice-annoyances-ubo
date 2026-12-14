@@ -1,4 +1,5 @@
 import io
+import re
 import shutil
 import sys
 import tempfile
@@ -143,11 +144,14 @@ class BuildTest(unittest.TestCase):
         self.assertIn("! Last modified: 2026-01-01 00:00 UTC", header)
         self.assertIn("! License: http://creativecommons.org/licenses/by/3.0/", header)
         self.assertIn("! Expires: 9 days (update frequency)", header)
-        self.assertIn("! Please report any unblocked content or problems by email or in our forums", header)
-        self.assertIn("! Email: easylist@protonmail.com", header)
-        self.assertIn("! Forums: https://forums.lanik.us/", header)
+        self.assertEqual(header.count(b.CONTACT), 1)
+        # No email address of anyone's in the header.
+        self.assertFalse([l for l in header if re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", l)])
         for dropped in [
             f"! Checksum: {b.stated_checksum(FIXTURE.read_text())}",
+            "! Please report any unblocked content or problems by email or in our forums",
+            "! Email: easylist@protonmail.com",
+            "! Forums: https://forums.lanik.us/",
             "! Title: Fanboy's Annoyance List",
             "! Homepage: https://easylist.to/",
         ]:
@@ -158,9 +162,21 @@ class BuildTest(unittest.TestCase):
         upstream = [l for l in self.upstream if not l.startswith(("! Title:", "! License:"))]
         out, _, _ = b.build(upstream)
         header = out[: out.index("!--------------------------General blocking rules-----------------------------!")]
-        for line in b.HEADER + [b.BASED_ON]:
+        for line in b.HEADER + [b.BASED_ON, b.CONTACT]:
             with self.subTest(line=line):
                 self.assertEqual(header.count(line), 1)
+
+    def test_adds_contact_when_upstream_has_no_contact_lines(self):
+        upstream = [l for l in self.upstream if not l.startswith(("! Please report", "! Email:", "! Forums:"))]
+        out, _, _ = b.build(upstream)
+        header = out[: out.index("!--------------------------General blocking rules-----------------------------!")]
+        self.assertEqual(header.count(b.CONTACT), 1)
+
+    def test_contact_written_once_without_please_report_line(self):
+        upstream = [l for l in self.upstream if not l.startswith("! Please report")]
+        out, _, _ = b.build(upstream)
+        self.assertEqual(out.count(b.CONTACT), 1)
+        self.assertNotIn("! Email: easylist@protonmail.com", out)
 
     def test_counts_every_section(self):
         self.assertEqual(self.sections, 4)
@@ -327,8 +343,12 @@ class SublistBuildTest(unittest.TestCase):
         self.upstream = (FIXTURE_DIR / "fanboy_annoyance_specific_uBO.txt").read_text().splitlines()
         self.out, self.sections, self.removed = b.build(self.upstream, main_list=False)
 
+    def test_starts_with_license_line(self):
+        self.assertEqual(self.out[0], b.SUBLIST_LICENSE)
+        self.assertEqual(self.out.count(b.SUBLIST_LICENSE), 1)
+
     def test_renames_title_comment(self):
-        self.assertEqual(self.out[0], "! annoyances-specific-ubo.txt")
+        self.assertEqual(self.out[1], "! annoyances-specific-ubo.txt")
 
     def test_adds_no_header(self):
         for line in b.HEADER + [b.BASED_ON, "[Adblock Plus 2.0]"]:
@@ -345,7 +365,7 @@ class SublistBuildTest(unittest.TestCase):
     def test_removes_scroll_top_sections(self):
         lines = ["! x.txt", "! ---------- Scroll To Top Buttons ----------", "##.go-to-bottom", "! next", "##.keep"]
         out, sections, removed = b.build(lines, main_list=False)
-        self.assertEqual(out, ["! x.txt", "! next", "##.keep"])
+        self.assertEqual(out, [b.SUBLIST_LICENSE, "! x.txt", "! next", "##.keep"])
         self.assertEqual((sections, removed), (1, 2))
 
 
@@ -454,6 +474,8 @@ class MainTest(unittest.TestCase):
                 lines = text.splitlines()
                 at = 1 if path.name == b.OUTPUT_MAIN else 0
                 self.assertTrue(lines[at].startswith("! Checksum: "), lines[:2])
+                if path.name != b.OUTPUT_MAIN:
+                    self.assertEqual(lines[1], b.SUBLIST_LICENSE)
                 self.assertEqual(b.stated_checksum(text), b.checksum(text))
                 self.assertEqual(sum(bool(b.CHECKSUM_LINE.match(l)) for l in lines), 1)
 

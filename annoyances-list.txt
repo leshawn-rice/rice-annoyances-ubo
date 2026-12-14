@@ -1,5 +1,5 @@
 [Adblock Plus 2.0]
-! Checksum: 4qUoYpTJsN4a4M2YbPSxYw
+! Checksum: skzEOogDHSlt9t4ol11P0A
 ! Version: 202612140600
 ! Title: Rice Annoyance List
 ! Homepage: https://github.com/leshawn-rice/rice-annoyances-ubo
@@ -9,9 +9,7 @@
 !
 ! Based on Fanboy's Annoyance list @ https://easylist.to/
 !
-! Please report any unblocked content or problems by email or in our forums
-! Email: easylist@protonmail.com
-! Forums: https://forums.lanik.us/
+! Report problems with this list: https://github.com/leshawn-rice/rice-annoyances-ubo/issues
 !
 !--------------------------General blocking rules-----------------------------!
 ! fanboy_annoyance_general_block.txt

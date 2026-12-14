@@ -1,3 +1,7 @@
+This license covers the filter lists in this repository (the .txt files in
+the repository root) and the sample lists in tests/fixtures/. The code and
+documentation are covered by LICENSE-CODE (MIT License).
+
 The filter lists in this repository are adapted from "Fanboy's Annoyance List"
 by EasyList (https://easylist.to/), including the uBlock Origin sub-lists it
 pulls in with !#include, all available at https://secure.fanboy.co.nz/ and
@@ -18,8 +22,9 @@ Modifications made by Leshawn Rice (2026):
 - Removed rules blocking scroll-to-top buttons
 - Renamed the sub-lists as above and pointed the main list's !#include
   lines at the renamed files
-- Replaced the list title and homepage in the header, and replaced each
-  file's checksum with one calculated for the adapted file
+- Replaced the list title, homepage and contact lines in the header, and
+  replaced each file's checksum with one calculated for the adapted file
+- Added a license line to each sub-list
 
 The adapted filter lists are also licensed under Creative Commons Attribution
 3.0 Unported (https://creativecommons.org/licenses/by/3.0/). This repository

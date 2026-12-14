@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Local build inputs and outputs (see README); test fixtures live in tests/fixtures/
+/upstream/
+/built/

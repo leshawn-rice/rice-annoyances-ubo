@@ -56,7 +56,8 @@ so the sub-lists live next to `annoyances-list.txt`, and the main list's
      (`##.back-to-top`, `###gotop`, `/scroll-top.png`, ...), keeping exception
      rules and rules about share bars, pop-ups, cookie notices and the like,
    - renames the sub-lists and rewrites the `!#include` lines,
-   - sets our title and homepage, and writes a fresh checksum into each file.
+   - sets our title, homepage and contact line, adds a license line to each
+     sub-list, and writes a fresh checksum into each file.
 4. [`scripts/verify_list.py`](scripts/verify_list.py) stops the run if any
    file:
    - has a line that isn't in upstream, or upstream lines out of order,
@@ -124,8 +125,10 @@ python3 scripts/build_list.py upstream/ built/ && python3 scripts/verify_list.py
 
 ## License
 
-The filter lists are adapted from Fanboy's Annoyance List and its sub-lists by
-EasyList, licensed under
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), and are released
-under the same license. See [LICENSE](LICENSE) for the attribution and the
-changes made. This project is not affiliated with EasyList or Fanboy.
+- **Filter lists** (the `.txt` files in the repository root): adapted from
+  Fanboy's Annoyance List and its sub-lists by EasyList, licensed under
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), and released under
+  the same license. See [LICENSE](LICENSE) for the attribution and the changes
+  made. This project is not affiliated with EasyList or Fanboy.
+- **Code and documentation** (scripts, tests, workflows, this README):
+  [MIT License](LICENSE-CODE).

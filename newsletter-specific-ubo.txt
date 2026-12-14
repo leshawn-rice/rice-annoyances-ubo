@@ -1,4 +1,5 @@
-! Checksum: aKy2XCuuqsbtg/ZL/XfDhw
+! Checksum: F/GWuTA1ftVbOUw20P4b9A
+! License: http://creativecommons.org/licenses/by/3.0/
 ! newsletter-specific-ubo.txt
 ! uBO Sepecific fixes
 theconversation.com##.MuiDialog-root

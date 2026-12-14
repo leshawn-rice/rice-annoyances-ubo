@@ -1,4 +1,5 @@
-! Checksum: cI6W1xCA2F/GnJ4irj1kAw
+! Checksum: YuOkkrPvwWsl97SQ8DZ+6w
+! License: http://creativecommons.org/licenses/by/3.0/
 ! annoyances-specific-ubo.txt
 ! audioholics
 audioholics.com##.modal

@@ -21,9 +21,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_list import (  # noqa: E402
     CHECKSUM_LINE,
+    CONTACT,
     HEADER,
     OUTPUT_MAIN,
     SECTION_HEADER,
+    SUBLIST_LICENSE,
     SUBLISTS,
     UPSTREAM_MAIN,
     checksum,
@@ -72,13 +74,17 @@ def verify(
     if main_list:
         if not built or built[0] != "[Adblock Plus 2.0]":
             errors.append("first line is not '[Adblock Plus 2.0]'")
-        for line in HEADER:
+        for line in [*HEADER, CONTACT]:
             if line not in built[:20]:
                 errors.append(f"header line missing: {line}")
         up_body, out_body = body(upstream), body(built)
         if not out_body:
             errors.append("built list has no rules section")
     else:
+        if not built or built[0] != SUBLIST_LICENSE:
+            errors.append(f"license line missing: {SUBLIST_LICENSE}")
+        else:
+            built = built[1:]
         up_body, out_body = upstream, built
 
     # Compare against upstream with its sub-list names already swapped for ours.

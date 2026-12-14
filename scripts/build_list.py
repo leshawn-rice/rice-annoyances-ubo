@@ -98,14 +98,19 @@ def is_scroll_top_rule(line: str) -> bool:
     return bool(SCROLL_TOP.search(t)) and not NOT_SCROLL_TOP.search(t)
 
 # Header lines from upstream that are replaced: Title and Homepage by ours,
-# Checksum by one calculated for our file when it is written.
-DROP_HEADER = re.compile(r"^! (Checksum:|Title:|Homepage:)")
+# Checksum by one calculated for our file when it is written, and EasyList's
+# contact lines (Please report / Email / Forums) by CONTACT alone.
+DROP_HEADER = re.compile(r"^! (Checksum:|Title:|Homepage:|Please report|Email:|Forums:)")
 
 HEADER = [
     "! Title: Rice Annoyance List",
     "! Homepage: https://github.com/leshawn-rice/rice-annoyances-ubo",
 ]
 BASED_ON = "! Based on Fanboy's Annoyance list @ https://easylist.to/"
+# Sub-lists have no header upstream; each of ours starts with this license line
+# (plus the checksum), so it carries the license wherever it is served.
+SUBLIST_LICENSE = "! License: http://creativecommons.org/licenses/by/3.0/"
+CONTACT = "! Report problems with this list: https://github.com/leshawn-rice/rice-annoyances-ubo/issues"
 
 
 def is_bare_comment(line: str) -> bool:
@@ -140,7 +145,7 @@ def build(lines: list[str], main_list: bool = True) -> tuple[list[str], int, int
     sections = 0
     removed = 0
     header_done = not main_list
-    header_written = based_on_written = False
+    header_written = based_on_written = contact_written = False
 
     for line in map(rename_line, lines):
         # Rewrite the leading header block (everything before the first section marker).
@@ -152,11 +157,16 @@ def build(lines: list[str], main_list: bool = True) -> tuple[list[str], int, int
                     out.extend(HEADER)
                 if not based_on_written:
                     out.extend([BASED_ON, "!"])
+                if not contact_written:
+                    out.extend([CONTACT, "!"])
             else:
                 if DROP_HEADER.match(line):
                     if line.startswith("! Title:") and not header_written:
                         out.extend(HEADER)
                         header_written = True
+                    if line.startswith(("! Please report", "! Email:", "! Forums:")) and not contact_written:
+                        out.append(CONTACT)
+                        contact_written = True
                     continue
                 if line.startswith("! License:"):
                     out.extend([line, "!", BASED_ON])
@@ -185,6 +195,9 @@ def build(lines: list[str], main_list: bool = True) -> tuple[list[str], int, int
                 continue
 
         out.append(line)
+
+    if not main_list:
+        out.insert(0, SUBLIST_LICENSE)
 
     # Collapse runs of bare "!" lines left behind by removed sections.
     collapsed: list[str] = []

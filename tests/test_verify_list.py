@@ -88,6 +88,10 @@ class VerifyTest(unittest.TestCase):
         built = [l for l in self.built if not l.startswith("! Title:")]
         self.assertFailsWith(built, "header line missing: ! Title: Rice Annoyance List")
 
+    def test_missing_contact_line(self):
+        built = [l for l in self.built if l != b.CONTACT]
+        self.assertFailsWith(built, f"header line missing: {b.CONTACT}")
+
     def test_added_rule(self):
         built = self.insert_after("/snowstorm.js", "example.com##.injected")
         self.assertFailsWith(built, "not in upstream or is out of order: example.com##.injected")
@@ -158,6 +162,15 @@ class VerifySublistTest(unittest.TestCase):
         upstream = (FIXTURE_DIR / "fanboy_social_specific_uBO.txt").read_text().splitlines()
         built = built_from(upstream, main_list=False)
         self.assertEqual(v.verify(upstream, built, main_list=False)[0], [])
+
+    def test_missing_license_line(self):
+        built = [l for l in self.built if l != b.SUBLIST_LICENSE]
+        self.assertIn(f"license line missing: {b.SUBLIST_LICENSE}", self.errors(built))
+
+    def test_license_line_moved(self):
+        built = [l for l in self.built if l != b.SUBLIST_LICENSE] + [b.SUBLIST_LICENSE]
+        errors = self.errors(built)
+        self.assertIn(f"license line missing: {b.SUBLIST_LICENSE}", errors)
 
     def test_added_rule(self):
         errors = self.errors(self.built + ["example.com##.injected"])

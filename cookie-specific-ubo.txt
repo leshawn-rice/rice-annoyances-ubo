@@ -1,4 +1,5 @@
-! Checksum: t5c+W029Rb1855CP75ukWw
+! Checksum: xoxG8cSE5lFlSPZk1J6hew
+! License: http://creativecommons.org/licenses/by/3.0/
 !
 ! :style fixes
 bbc.com##body:has(div[class*="Styled"][class*="Container"] [data-testid="bbc-logo-wrapper"]) > .fc-consent-root:style(display: flex !important)

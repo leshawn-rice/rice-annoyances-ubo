@@ -1,4 +1,5 @@
-! Checksum: 1ZPhRi8JqKt45RAenCGFXQ
+! Checksum: rVcqcToc9oHtzsOQNG2aDg
+! License: http://creativecommons.org/licenses/by/3.0/
 ! social-specific-ubo.txt
 ! Counter generichide
 metro.co.uk###share-buttons-bottom
