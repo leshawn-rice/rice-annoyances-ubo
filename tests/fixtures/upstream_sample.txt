@@ -1,0 +1,75 @@
+[Adblock Plus 2.0]
+! Checksum: abc123
+! Version: 202601010000
+! Title: Fanboy's Annoyance List
+! Last modified: 2026-01-01 00:00 UTC
+! Expires: 9 days (update frequency)
+! Homepage: https://easylist.to/
+! License: http://creativecommons.org/licenses/by/3.0/
+!
+! Please report any unblocked content or problems by email or in our forums
+! Email: easylist@protonmail.com
+! Forums: https://forums.lanik.us/
+!
+!--------------------------General blocking rules-----------------------------!
+! fanboy_annoyance_general_block.txt
+/snowstorm.js
+! sounds
+/popup-builder/public/sound/*
+!
+! ---------- Scroll To Top Buttons ----------
+!
+/avada-to-top.js
+/sbtt.js
+/hs.go-to.js
+!
+! Test filters for embeded/in-article video ads
+/video-ad-test.js
+! fanboy_annoyance_general_hide.txt
+##.rss-footer
+!
+!! ---------- Scroll to top ----------
+!
+###ArrowToTop
+##.back-to-top
+##.go-to-bottom
+!
+! ziprecruiter.com widget
+##.zr-widget
+! fanboy_annoyance_specific_block.txt
+||example.org/nag.js
+! ---------- Scroll To Top Buttons ----------
+||dailypioneer.com/images/top.png
+! fanboy_annoyance_thirdparty.txt
+||thirdparty.example/popup.js$third-party
+!
+!! ---------- Scroll to top ----------
+!
+bcm.edu###BTT
+kitguru.net##[title="Scroll To Top"]
+!! .spu-bg
+laluce.news##.spu-bg
+!! #btn-top
+olx.ua###btn-top
+! Used with generichide
+rawstory.com##.go-top-btn
+docs.github.com##[aria-label="Scroll to top"]
+example.com##.desktop-buttons-row
+example.com###share_btn_top
+example.com##.pinterest-top-button
+example.com##.homepage__top-grid
+example.com##.top-buttons
+@@||example.net/js/backtotop.js$script
+example.net#@#.back-to-top
+! jp-m.banggood.com (remove top empty space on mobile)
+!#include fanboy_annoyance_specific_uBO.txt
+
+! fanboy_annoyance_international.txt
+! ---------- Italian Site Specific Hiding Rules ----------
+focusjunior.it###FJToTop
+avvenire.it##.moveToTop
+automobile.it##.ArrowGoTop
+italia.it##.cookie-banner
+!#if env_mobile
+mobile.example##.app-banner
+!#endif

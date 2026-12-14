@@ -1,0 +1,53 @@
+name: Update annoyances list
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # daily, 07:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-list
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Download upstream list
+        run: |
+          mkdir -p "$RUNNER_TEMP/upstream"
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 10 \
+            https://secure.fanboy.co.nz/fanboy-annoyance.txt \
+            -o "$RUNNER_TEMP/upstream/fanboy-annoyance.txt"
+
+      - name: Build filtered list
+        run: python3 -I scripts/build_list.py "$RUNNER_TEMP/upstream/fanboy-annoyance.txt" "$RUNNER_TEMP/annoyances-list.txt"
+
+      - name: Verify filtered list
+        run: python3 -I scripts/verify_list.py "$RUNNER_TEMP/upstream/fanboy-annoyance.txt" "$RUNNER_TEMP/annoyances-list.txt"
+
+      - name: Commit if changed
+        run: |
+          cp "$RUNNER_TEMP/annoyances-list.txt" annoyances-list.txt
+          if git diff --quiet -- annoyances-list.txt; then
+            echo "No changes."
+            exit 0
+          fi
+          version=$(grep -m1 '^! Version:' annoyances-list.txt | cut -d' ' -f3)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add annoyances-list.txt
+          git commit -m "Update list from upstream (version ${version})"
+          git push
