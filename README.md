@@ -9,21 +9,23 @@ It is rebuilt from upstream every day, so it stays as current as the original.
 
 ## Subscribe
 
-In uBlock Origin, open the dashboard, go to **Filter lists**, expand **Import**
-at the bottom, paste this URL and click **Apply changes**:
+Use this list **in place of** Fanboy's Annoyance List. Your other lists can
+stay as they are.
 
-```
-https://raw.githubusercontent.com/leshawn-rice/rice-annoyances-ubo/main/annoyances-list.txt
-```
+1. In uBlock Origin, open the dashboard and go to **Filter lists**.
+2. Turn off or remove Fanboy's Annoyance List.
+3. Expand **Import** at the bottom, paste this URL and click
+   **Apply changes**:
 
-Then, under **Annoyances**, turn off **EasyList – Other Annoyances**. It's the
-built-in copy of the part of Fanboy's list that has the scroll-to-top rules,
-so leaving it on adds them back. The other EasyList annoyance lists (Cookie
-Notices, Social Widgets, Newsletter Notices, ...) don't hide scroll-to-top
-buttons. They overlap with this list, so they can stay on or be turned off.
+   ```
+   https://raw.githubusercontent.com/leshawn-rice/rice-annoyances-ubo/main/annoyances-list.txt
+   ```
 
-The main list pulls in four uBO-specific sub-lists by itself, so subscribing to
-`annoyances-list.txt` is enough.
+The main list pulls in its four uBO-specific sub-lists by itself, the same way
+Fanboy's list does, so subscribing to `annoyances-list.txt` is enough.
+
+If you also have uBO's built-in **EasyList – Other Annoyances** turned on, it
+adds the scroll-to-top rules back. It's off by default.
 
 ## Files
 
