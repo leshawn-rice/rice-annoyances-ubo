@@ -1,4 +1,4 @@
-! Checksum: xoxG8cSE5lFlSPZk1J6hew
+! Checksum: tb6LEwkl1NBU2bqruwz3zQ
 ! License: http://creativecommons.org/licenses/by/3.0/
 !
 ! :style fixes
@@ -1983,7 +1983,7 @@ todoist.com##+js(set-local-storage-item, cookie-consent, '"denied"')
 gptgirlfriend.online##+js(set-local-storage-item, cookie-consent, 1)
 cua.ai##+js(set-local-storage-item, cookie-consent, accepted)
 addonup.com##+js(set-local-storage-item, cookie-consent, declined)
-emergetools.com##+js(set-local-storage-item, cookie-consent, false)
+emergetools.com,quantumcanary.org##+js(set-local-storage-item, cookie-consent, false)
 chessarena.gg##+js(set-local-storage-item, cookie-consent, necessary)
 intunedhq.com,openhardware.directory##+js(set-local-storage-item, cookie-consent, rejected)
 atlas.workland.com,jmonline.com.br,virginexperiencedays.co.uk##+js(set-local-storage-item, cookie-consent, true)
