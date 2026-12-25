@@ -1,4 +1,4 @@
-! Checksum: F/GWuTA1ftVbOUw20P4b9A
+! Checksum: 7h/9sMpUHXe7x4mewbR1rg
 ! License: http://creativecommons.org/licenses/by/3.0/
 ! newsletter-specific-ubo.txt
 ! uBO Sepecific fixes
@@ -26,10 +26,6 @@ monroenews.com,nationalobserver.com,npr.org,poconorecord.com,thebulletin.org,vic
 press.princeton.edu##+js(set-cookie, block-popuproadblock, true)
 ! newsletter popup
 sweet-shop.si##+js(set-cookie, aonehidepopupnewsletter1727208240, 1)
-! gwr.com
-gwr.com##.chakra-modal__content-container
-gwr.com##.chakra-modal__overlay
-gwr.com##body,html:style(overflow: auto !important; position: initial !important;)
 ! diastixo.gr newsletter
 diastixo.gr##+js(set-cookie, the_cookie719, true)
 ! inverse popup
