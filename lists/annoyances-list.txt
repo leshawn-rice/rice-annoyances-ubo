@@ -1,9 +1,9 @@
 [Adblock Plus 2.0]
-! Checksum: 2l11TBM1AYdO1HtFZHFAMA
-! Version: 202612261000
+! Checksum: w7SndElebOoengrShdaeAw
+! Version: 202612271100
 ! Title: Rice Annoyance List
 ! Homepage: https://github.com/leshawn-rice/rice-annoyances-ubo
-! Last modified: 2026-12-26 10:00 UTC
+! Last modified: 2026-12-27 11:00 UTC
 ! Expires: 9 days (update frequency)
 ! License: http://creativecommons.org/licenses/by/3.0/
 !
@@ -34990,6 +34990,7 @@ atlantic.money###opt-in
 accenture.com###optanon-minimize-wrapper
 harvester.co.uk###optin-optout
 etat.public.lu,gouvernement.lu,merics.org,service-public.gouv.fr###orejime
+opensurgery.com###os-cookies
 baltimoresun.com,chicagotribune.com,nydailynews.com###osanoCustomDialogDiv
 omegatheme.com###ot-cookie__banner
 b1tv.ro,harveynorman.ie,zdnet.com###ot-sdk-btn
@@ -54976,6 +54977,7 @@ goodreads.com##+js(set-cookie, blocking_sign_in_interstitial, true)
 ! reddit.com (mobile)
 reddit.com###app-upsell-blocking-bottom-sheet-seo
 reddit.com###configured-xpromo-mweb3x_mid_funnel_blocking_v1_30s
+reddit.com###desktop-dynamic-upsell-dialog
 reddit.com###xpromo-small-header.mr-xs
 reddit.com##+js(aeld, block-body-scrolling)
 reddit.com##+js(rc, scroll-disabled, body, stay)
@@ -54992,6 +54994,7 @@ reddit.com##.XPromoPopup__overlay
 reddit.com##.rpl-scroll-lock:style(overflow: auto !important;)
 amp.reddit.com##.upsell_banner
 reddit.com##.v2 > shreddit-async-loader
+reddit.com##body.rpl-scroll-lock:style(overflow:auto!important)
 reddit.com##body.scroll-disabled:style(overflow: visible!important; position: static!important;)
 reddit.com##body:style(pointer-events:auto !important;)
 reddit.com##shreddit-async-loader[bundlename="app_selector"]
