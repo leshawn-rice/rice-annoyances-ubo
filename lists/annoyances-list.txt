@@ -1,9 +1,9 @@
 [Adblock Plus 2.0]
-! Checksum: KVRNfNZV746VJ1QlP0GX7g
-! Version: 202612291435
+! Checksum: bYkgUD7xaUx2NBl6nXnx/w
+! Version: 202612300535
 ! Title: Rice Annoyance List
 ! Homepage: https://github.com/leshawn-rice/rice-annoyances-ubo
-! Last modified: 2026-12-29 14:35 UTC
+! Last modified: 2026-12-30 05:35 UTC
 ! Expires: 9 days (update frequency)
 ! License: http://creativecommons.org/licenses/by/3.0/
 !
@@ -45756,7 +45756,7 @@ yenisafak.com##._kvkkWarning_86gjs_1
 apigo.com.tr##.ant-notification
 ikonambalaj.com.tr##.bottom-center
 gazetegercek.com.tr##.ccbnr
-aydinyeniufuk.com.tr,balikesirartihaber.com,denizli20haber.com,eldedemokrasi.com,haberimizvar.net,hedefgazetesi.com.tr,isdunyasindakadin.com,kocaelisabah.com,mhrs.gov.tr,nebim.com.tr,seffafbelediyecilik.com,yenigolcuk.com##.cerez
+balikesirartihaber.com,denizli20haber.com,eldedemokrasi.com,hedefgazetesi.com.tr,mhrs.gov.tr,nebim.com.tr,seffafbelediyecilik.com,yenigolcuk.com##.cerez
 tebilon.com##.cerezNotification
 akkushop-turkiye.com.tr##.cerezPopupUyari
 iys.org.tr##.cerezall
